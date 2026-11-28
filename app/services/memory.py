@@ -38,11 +38,15 @@ class RedisSessionMemory:
     def _key(session_id: str) -> str:
         return f"chat:session:{session_id}"
 
-    async def get_history(self, session_id: str, limit: int) -> list[ChatMessage]:
+    async def _read_items(self, session_id: str) -> list[dict[str, str]]:
         raw = await self._client.get(self._key(session_id))
         if not raw:
             return []
-        items: list[dict[str, str]] = json.loads(raw)
+        loaded: list[dict[str, str]] = json.loads(raw)
+        return loaded
+
+    async def get_history(self, session_id: str, limit: int) -> list[ChatMessage]:
+        items = await self._read_items(session_id)
         messages = [ChatMessage.model_validate(item) for item in items]
         return messages[-limit:] if limit > 0 else messages
 
@@ -52,16 +56,10 @@ class RedisSessionMemory:
         user_message: str,
         assistant_message: str,
     ) -> None:
-        key = self._key(session_id)
-        raw = await self._client.get(key)
-        items: list[dict[str, str]] = json.loads(raw) if raw else []
+        items = await self._read_items(session_id)
         items.append(ChatMessage(role="user", content=user_message).model_dump())
         items.append(ChatMessage(role="assistant", content=assistant_message).model_dump())
-        await self._client.set(key, json.dumps(items), ex=self._ttl_seconds)
-
-    async def ping(self) -> bool:
-        """Check Redis connectivity."""
-        return bool(await self._client.ping())
+        await self._client.set(self._key(session_id), json.dumps(items), ex=self._ttl_seconds)
 
     async def close(self) -> None:
         """Close the Redis connection pool."""

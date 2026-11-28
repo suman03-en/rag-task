@@ -11,7 +11,7 @@ from app.services.rag import ConversationalRAGService
 router = APIRouter(tags=["chat & bookings"])
 
 
-@router.post("/chat", response_model=ChatResponse)
+@router.post("/chat")
 async def chat(
     payload: ChatRequest,
     db: Annotated[AsyncSession, Depends(get_db)],
@@ -21,7 +21,7 @@ async def chat(
     return await service.handle_chat(db=db, request=payload)
 
 
-@router.get("/bookings", response_model=list[BookingResponse])
+@router.get("/bookings")
 async def list_bookings(
     db: Annotated[AsyncSession, Depends(get_db)],
     service: Annotated[BookingService, Depends(get_booking_service)],

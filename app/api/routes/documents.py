@@ -13,7 +13,6 @@ router = APIRouter(prefix="/documents", tags=["documents"])
 
 @router.post(
     "/ingest",
-    response_model=IngestResponse,
     status_code=status.HTTP_201_CREATED,
 )
 async def ingest_document(
@@ -49,7 +48,7 @@ async def ingest_document(
     return IngestResponse(document=document)
 
 
-@router.get("", response_model=list[DocumentResponse])
+@router.get("")
 async def list_documents(
     db: Annotated[AsyncSession, Depends(get_db)],
     service: Annotated[DocumentIngestionService, Depends(get_ingestion_service)],
